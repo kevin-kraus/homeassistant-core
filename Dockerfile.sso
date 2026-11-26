@@ -8,15 +8,15 @@
 # from (nearly) the same commit as this checkout, e.g. the dev image of the day.
 ARG HA_IMAGE=ghcr.io/home-assistant/home-assistant:dev
 # Match the .nvmrc of the frontend fork.
-ARG NODE_VERSION=22
+ARG NODE_VERSION=24
 
 FROM node:${NODE_VERSION}-bookworm AS frontend
 ARG FRONTEND_REPO=https://github.com/kevin-kraus/homeassistant-frontend.git
-ARG FRONTEND_REF=dev
+ARG FRONTEND_REF=claude/sweet-bardeen-lk571s
 WORKDIR /frontend
 RUN git clone --depth 1 --branch "${FRONTEND_REF}" "${FRONTEND_REPO}" . \
     && corepack enable \
-    && yarn install --immutable \
+    && COREPACK_ENABLE_DOWNLOAD_PROMPT=0 pnpm install --frozen-lockfile \
     && script/build_frontend
 
 FROM ${HA_IMAGE}
