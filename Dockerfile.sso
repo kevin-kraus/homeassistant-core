@@ -1,0 +1,40 @@
+# Home Assistant with the OpenID Connect login of this fork.
+#
+# Build from the root of this repository:
+#   docker build -f Dockerfile.sso -t homeassistant-sso .
+#
+# The official image brings Python and all dependencies. This swaps in the core
+# code of this checkout and the frontend of the fork, so HA_IMAGE must be built
+# from (nearly) the same commit as this checkout, e.g. the dev image of the day.
+ARG HA_IMAGE=ghcr.io/home-assistant/home-assistant:dev
+# Match the .nvmrc of the frontend fork.
+ARG NODE_VERSION=22
+
+FROM node:${NODE_VERSION}-bookworm AS frontend
+ARG FRONTEND_REPO=https://github.com/kevin-kraus/homeassistant-frontend.git
+ARG FRONTEND_REF=dev
+WORKDIR /frontend
+RUN git clone --depth 1 --branch "${FRONTEND_REF}" "${FRONTEND_REPO}" . \
+    && corepack enable \
+    && yarn install --immutable \
+    && script/build_frontend
+
+FROM ${HA_IMAGE}
+WORKDIR /usr/src/homeassistant
+
+# Keep the translations of the image; a git checkout only has English ones.
+RUN tar -cf /tmp/translations.tar -C homeassistant/components $(cd homeassistant/components && ls -d */translations) \
+    && rm -rf homeassistant
+COPY homeassistant homeassistant
+COPY script script
+RUN tar -xf /tmp/translations.tar -C homeassistant/components \
+    && python3 -m script.translations develop --integration oidc \
+    && rm -rf script /tmp/translations.tar \
+    && python3 -m compileall -q homeassistant
+
+COPY --from=frontend /frontend/hass_frontend /tmp/hass_frontend
+RUN target="$(python3 -c 'import hass_frontend, os; print(os.path.dirname(hass_frontend.__file__))')" \
+    && rm -rf "${target}" \
+    && mv /tmp/hass_frontend "${target}"
+
+WORKDIR /config

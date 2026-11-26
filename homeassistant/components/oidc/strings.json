@@ -1,0 +1,67 @@
+{
+  "config": {
+    "abort": {
+      "already_configured": "[%key:common::config_flow::abort::already_configured_service%]"
+    },
+    "error": {
+      "cannot_connect": "Could not read the identity provider configuration from the issuer URL.",
+      "issuer_not_https": "The issuer URL must use HTTPS."
+    },
+    "step": {
+      "user": {
+        "data": {
+          "client_id": "Client ID",
+          "client_secret": "Client secret",
+          "issuer": "Issuer URL",
+          "scope": "Scopes"
+        },
+        "data_description": {
+          "client_id": "The client ID of the application registered at the identity provider.",
+          "client_secret": "The client secret of the application. Leave empty for a public client.",
+          "issuer": "The issuer URL of the identity provider, for example `{issuer_example}`.",
+          "scope": "Space separated scopes to request. Add the scope that puts groups in the ID token if you map roles from groups."
+        },
+        "description": "Register `{callback_url}` as the redirect URI at your identity provider. Add one for every address you open Home Assistant with. Rename the entry afterwards to change the name on the login screen."
+      }
+    }
+  },
+  "exceptions": {
+    "discovery_failed": {
+      "message": "Could not read the identity provider configuration."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "data": {
+          "admin_groups": "Administrator groups",
+          "default_role": "Default role",
+          "link_claim": "Linking claim",
+          "link_enabled": "Link existing users",
+          "read_only_groups": "Read-only groups",
+          "role_claim": "Role claim",
+          "user_groups": "User groups"
+        },
+        "data_description": {
+          "admin_groups": "New users with one of these values in the role claim become administrators.",
+          "default_role": "The role of new users that match no group.",
+          "link_claim": "The ID token claim that must match the username of an existing user. An `email` claim is only used when the identity provider marks it as verified.",
+          "link_enabled": "Sign in new identity provider users as the existing user with the same username, instead of creating a user that waits for approval. The owner is never linked.",
+          "read_only_groups": "New users with one of these values in the role claim become read-only users.",
+          "role_claim": "The ID token claim that holds the groups of the user.",
+          "user_groups": "New users with one of these values in the role claim become regular users."
+        },
+        "description": "The role is set when a user is created. Change it later on the users page."
+      }
+    }
+  },
+  "selector": {
+    "default_role": {
+      "options": {
+        "system-admin": "Administrator",
+        "system-read-only": "Read-only",
+        "system-users": "User"
+      }
+    }
+  }
+}

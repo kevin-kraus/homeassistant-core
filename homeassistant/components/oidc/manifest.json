@@ -1,0 +1,11 @@
+{
+  "domain": "oidc",
+  "name": "OpenID Connect",
+  "categories": ["computers_network"],
+  "codeowners": [],
+  "config_flow": true,
+  "dependencies": ["auth", "http"],
+  "documentation": "https://www.home-assistant.io/integrations/oidc",
+  "integration_type": "service",
+  "iot_class": "cloud_polling"
+}

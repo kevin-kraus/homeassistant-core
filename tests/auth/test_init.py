@@ -33,6 +33,7 @@ from homeassistant.auth import (
 )
 from homeassistant.auth.const import GROUP_ID_ADMIN, MFA_SESSION_EXPIRATION
 from homeassistant.auth.models import Credentials
+from homeassistant.auth.providers.insecure_example import ExampleAuthProvider
 from homeassistant.core import CoreState, HassJob, HassJobType, HomeAssistant, callback
 from homeassistant.util import dt as dt_util
 
@@ -1837,3 +1838,27 @@ async def test_provider_initialization_is_not_swallowed_when_cancelled(
         await auth.auth_manager_from_config(
             mock_hass, [{"type": "insecure_example", "users": []}], []
         )
+
+
+async def test_register_auth_provider(mock_hass: HomeAssistant) -> None:
+    """Test an auth provider added at runtime can be removed again."""
+    manager = await auth.auth_manager_from_config(
+        mock_hass, [{"type": "insecure_example", "users": []}], []
+    )
+    config = {"type": "insecure_example", "id": "runtime", "users": []}
+
+    unregister = manager.async_register_auth_provider(ExampleAuthProvider, config)
+
+    assert [(p.type, p.id) for p in manager.auth_providers] == [
+        ("insecure_example", None),
+        ("insecure_example", "runtime"),
+    ]
+    with pytest.raises(ValueError):
+        manager.async_register_auth_provider(ExampleAuthProvider, config)
+
+    result = await manager.login_flow.async_init(("insecure_example", "runtime"))
+    unregister()
+
+    assert manager.get_auth_provider("insecure_example", "runtime") is None
+    with pytest.raises(data_entry_flow.UnknownFlow):
+        manager.login_flow.async_get(result["flow_id"])

@@ -590,6 +590,7 @@ FLOWS = {
         "obihai",
         "octoprint",
         "ohme",
+        "oidc",
         "okok_scale",
         "ollama",
         "omie",

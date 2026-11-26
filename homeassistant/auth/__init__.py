@@ -223,6 +223,25 @@ class AuthManager:
         """Return an auth provider, None if not found."""
         return self._providers.get((provider_type, provider_id))
 
+    @callback
+    def async_register_auth_provider(
+        self, provider_cls: type[AuthProvider], config: dict[str, Any]
+    ) -> CALLBACK_TYPE:
+        """Add an auth provider at runtime and return a callback to remove it."""
+        provider = provider_cls(self.hass, self._store, config)
+        key = (provider.type, provider.id)
+        if key in self._providers:
+            raise ValueError(f"Auth provider {key} is already registered")
+        self._providers[key] = provider
+
+        @callback
+        def _async_unregister() -> None:
+            self._providers.pop(key, None)
+            for flow in self.login_flow.async_progress_by_handler(key):  # type: ignore[arg-type]
+                self.login_flow.async_abort(flow["flow_id"])
+
+        return _async_unregister
+
     def get_auth_providers(self, provider_type: str) -> list[AuthProvider]:
         """Return a List of auth provider of one type, Empty if not found."""
         return [
